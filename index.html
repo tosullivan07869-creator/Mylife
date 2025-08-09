@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Energies — A Click‑Through Story</title>
+<style>
+  :root{
+    --bg:#0e0f13;
+    --panel:#171923;
+    --ink:#e7e9ef;
+    --muted:#9aa0ae;
+    --accent:#7aa2ff;
+    --good:#52d273;
+    --warn:#ffb020;
+    --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: radial-gradient(1200px 600px at 70% -10%, #1c2130 0%, #0e0f13 40%, #0b0c10 100%);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    color:var(--ink);
+  }
+  .frame{
+    max-width:980px;
+    margin:0 auto;
+    padding:24px;
+    display:flex;
+    flex-direction:column;
+    min-height:100%;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .title{
+    font-weight:700;
+    letter-spacing:.3px;
+  }
+  .chip{
+    font-size:12px;
+    padding:6px 10px;
+    border:1px solid #2a2f3f;
+    border-radius:999px;
+    color:var(--muted);
+  }
+  .panel{
+    background:linear-gradient(180deg, #161925 0%, #121526 100%);
+    border:1px solid #2a2f3f;
+    border-radius:14px;
+    padding:18px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.03);
+    flex:1;
+    display:flex;
+    gap:18px;
+  }
+  .stage{
+    flex:2;
+    position:relative;
+    border-radius:12px;
+    overflow:hidden;
+    background:
+      radial-gradient(800px 300px at 50% -100px, rgba(122,162,255,.07), transparent),
+      linear-gradient(180deg, #121424, #0f1120);
+    border:1px solid #252a3a;
+    min-height:420px;
+  }
+  .sidebar{
+    flex:1.2;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .scene-name{
+    font-weight:600;
+    color:var(--accent);
+    letter-spacing:.4px;
+  }
+  .desc{color:var(--muted); line-height:1.5; font-size:14.5px}
+  .thought{
+    position:absolute;
+    max-width:60%;
+    background:#0f1326;
+    border:1px solid #2a2f3f;
+    color:#d7dbef;
+    padding:12px 14px;
+    border-radius:16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    font-size:14.5px;
+  }
+  .thought:after{
+    content:"";
+    position:absolute;
+    bottom:-8px; left:16px;
+    width:14px; height:14px;
+    background:#0f1326;
+    border-right:1px solid #2a2f3f;
+    border-bottom:1px solid #2a2f3f;
+    transform:rotate(45deg);
+  }
+  .char{
+    position:absolute; bottom:0; left:0; right:0;
+    height:50%; pointer-events:none;
+    background:
+      radial-gradient(250px 120px at 20% 30%, rgba(122,162,255,.08), transparent),
+      radial-gradient(300px 140px at 80% 20%, rgba(82,210,115,.08), transparent);
+  }
+  .actions{
+    display:flex; flex-wrap:wrap; gap:8px; margin-top:8px
+  }
+  button{
+    background:linear-gradient(180deg, #1b2240, #151a33);
+    color:#e9ecff; border:1px solid #2b3160;
+    border-radius:12px; padding:10px 14px; cursor:pointer;
+    font-weight:600; letter-spacing:.2px;
+    transition:.15s transform ease, .15s background ease, .15s border ease, .15s opacity ease;
+  }
+  button:hover{ transform:translateY(-1px) }
+  button[disabled]{ opacity:.55; cursor:not-allowed }
+  .meters{ display:flex; gap:12px; margin-top:8px; flex-wrap:wrap }
+  .meter{flex:1; min-width:180px}
+  .meter label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+  .bar{height:10px; background:#1a1d2b; border:1px solid #2a2f3f; border-radius:999px; overflow:hidden}
+  .fill{height:100%; width:0%}
+  .fill.good{background:linear-gradient(90deg, var(--good), #7cf3b5)}
+  .fill.warn{background:linear-gradient(90deg, var(--warn), #ffd27a)}
+  .fill.bad{background:linear-gradient(90deg, var(--bad), #ff9898)}
+  .log{
+    background:#0e101b; border:1px solid #24293a; border-radius:12px;
+    padding:12px; font-size:13px; color:#b7bdd0; line-height:1.5; min-height:120px; overflow:auto
+  }
+  .footer{
+    display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:10px;
+  }
+  .tag{font-size:12px; color:var(--muted)}
+  .pill{padding:6px 10px; background:#10142a; border:1px solid #262c40; border-radius:999px; color:#9fb1ff; font-size:12px}
+  .stars{ position:absolute; inset:0; pointer-events:auto }
+  .star{ position:absolute; width:10px; height:10px; border-radius:50%; cursor:pointer; box-shadow:0 0 12px currentColor }
+  .center{ text-align:center }
+  .hidden{ display:none !important }
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <div class="title">🎮 Energies — A Click‑Through Story</div>
+    <div class="chip">Prototype</div>
+    <div class="chip">Click • Read • Feel</div>
+  </header>
+
+  <div class="panel">
+    <div class="stage" id="stage">
+      <div class="char"></div>
+      <div class="thought" id="thought" style="top:22px; left:22px; right:auto">…</div>
+      <div class="stars hidden" id="stars"></div>
+    </div>
+
+    <div class="sidebar">
+      <div class="scene-name" id="sceneName">Scene</div>
+      <div class="desc" id="sceneDesc">Description.</div>
+
+      <div class="meters">
+        <div class="meter">
+          <label>Energy Sensitivity</label>
+          <div class="bar"><div class="fill warn" id="mEnergy"></div></div>
+        </div>
+        <div class="meter">
+          <label>Calm</label>
+          <div class="bar"><div class="fill good" id="mCalm"></div></div>
+        </div>
+        <div class="meter">
+          <label>Overload / Fever</label>
+          <div class="bar"><div class="fill bad" id="mFever"></div></div>
+        </div>
+      </div>
+
+      <div class="actions" id="actions">
+        <button id="nextBtn">Next ▸</button>
+      </div>
+
+      <div class="log mono" id="log"></div>
+
+      <div class="footer">
+        <span class="tag">Based on your lived story • Click to advance</span>
+        <span class="pill" id="progressPill">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Simple visual-novel style engine with a few bespoke mini-interactions
+const $ = sel => document.querySelector(sel);
+const stage = $("#stage");
+const thought = $("#thought");
+const sceneName = $("#sceneName");
+const sceneDesc = $("#sceneDesc");
+const actions = $("#actions");
+const nextBtn = $("#nextBtn");
+const log = $("#log");
+const mEnergy = $("#mEnergy");
+const mCalm = $("#mCalm");
+const mFever = $("#mFever");
+const progressPill = $("#progressPill");
+const starsLayer = $("#stars");
+
+let state = {
+  i: 0,
+  energy: 35,
+  calm: 30,
+  fever: 5,
+  clicks: 0
+};
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+function setMeters(){
+  mEnergy.style.width = clamp(state.energy,0,100)+"%";
+  mCalm.style.width = clamp(state.calm,0,100)+"%";
+  mFever.style.width = clamp(state.fever,0,100)+"%";
+}
+function logLine(t){ log.innerHTML += t + "\\n"; log.scrollTop = log.scrollHeight; }
+function setThought(t, x=22, y=22){ thought.textContent = t; thought.style.left=x+"px"; thought.style.top=y+"px"; }
+
+// Scenes definition
+const scenes = [
+  {
+    name: "Classroom Surge",
+    desc: "A regular class turns into a wave of energies. Your senses spike.",
+    t: [
+      "Why is everyone’s energy so loud?",
+      "It’s too much… I can’t breathe.",
+      "Focus. Breathe. Ride the wave—",
+      "*gag* … I need to get out."
+    ],
+    onEnter(){ setThought(this.t[0]); logLine("[Classroom] Energies rise."); },
+    actions:[
+      {label:"Look around", run(){ setThought(scenes[0].t[1], 60, 40); state.energy += 10; state.calm -= 5; setMeters(); }},
+      {label:"Breathe", run(){ setThought(scenes[0].t[2], 260, 80); state.calm += 8; setMeters(); }},
+      {label:"Leave class", run(){ setThought(scenes[0].t[3], 120, 120); next(); }}
+    ]
+  },
+  {
+    name: "Hallway Spiral",
+    desc: "Empty hallway. You whistle a sad tune and try to stabilize.",
+    t: ["I need everyone to be okay…","I’m okay. You’re okay. We’re all okay."],
+    onEnter(){ setThought(this.t[0]); logLine("[Hallway] Whistling echoes."); state.calm += 4; setMeters(); },
+    actions:[
+      {label:"Whistle softly", run(){ setThought(scenes[1].t[1], 42, 70); state.calm += 6; setMeters(); }},
+      {label:"Pass the teacher", run(){ logLine("You pass a teacher who once disliked you. A laugh echoes."); state.energy += 6; state.calm -= 4; setMeters(); next(); }}
+    ]
+  },
+  {
+    name: "Dean’s Office",
+    desc: "A sharp room. You speak quickly; minds measure each other.",
+    t: ["I need someone with a higher IQ.","I have 130 IQ.","I feel too much energy here."],
+    onEnter(){ setThought(this.t[0]); logLine("[Dean] Rapid thoughts, faster words."); },
+    actions:[
+      {label:"Say it straight", run(){ setThought(scenes[2].t[0], 38, 40); }},
+      {label:"Dean replies", run(){ setThought(scenes[2].t[1], 58, 120); }},
+      {label:"Name the energy", run(){ setThought(scenes[2].t[2], 220, 80); state.energy += 6; state.calm -= 2; setMeters(); next(); }}
+    ]
+  },
+  {
+    name: "Four-Therapist Room",
+    desc: "They ask you to sit still for ten seconds.",
+    mini:"sitstill",
+    onEnter(){ setThought("Okay. Stillness test.", 40, 40); logLine("[Therapists] \"Sit still.\" Troopers wait outside."); },
+  },
+  {
+    name: "Transport",
+    desc: "State troopers guide you to the hospital. Sirens hum like a mantra.",
+    onEnter(){ setThought("Breathe. Let it pass."); logLine("[Ambulance] Lights blur into color."); nextAuto(900); }
+  },
+  {
+    name: "Hospital — Energy Healing",
+    desc: "You try to heal others by absorbing their pain.",
+    mini:"absorb",
+    onEnter(){ setThought("I can help them. Take it into me.", 40, 40); logLine("[Ward] You channel others' pain."); }
+  },
+  {
+    name: "Observation Cubicle",
+    desc: "A small room. You talk to a ‘camera’ that isn’t there.",
+    t:["They can hear me… right?","Why are you talking to yourself?","Because you’re listening."],
+    onEnter(){ setThought(this.t[0], 40, 40); logLine("[Obs] You explain, calmly. They understand."); },
+    actions:[
+      {label:"Nurse questions", run(){ setThought(scenes[6].t[1], 220, 90); }},
+      {label:"You answer", run(){ setThought(scenes[6].t[2], 60, 140); state.calm += 6; setMeters(); next(); }}
+    ]
+  },
+  {
+    name: "Running Arc",
+    desc: "Days blur. Training for a marathon unlocks rhythm.",
+    onEnter(){ setThought("Left. Right. Breathe. Again.", 40, 40); logLine("[Run] You find cadence."); nextAuto(900); }
+  },
+  {
+    name: "Family & Ambulance",
+    desc: "Bathroom too long; dad leaves. Brother calls hospital. Mom’s energy overwhelms.",
+    onEnter(){ setThought("I’m okay. It’s just… a lot.", 40, 40); logLine("[Home] Siren déjà vu."); next(); }
+  },
+  {
+    name: "Hospital — Night Visions",
+    desc: "Stars become colors. TV mirrors lives. Knife‑girl passes overhead.",
+    mini:"stars",
+    onEnter(){ setThought("Look up.", 40, 40); logLine("[Night] Blue, green, red, orange…"); }
+  },
+  {
+    name: "Pain Management",
+    desc: "You touch your toes to stay awake through the med fog.",
+    mini:"tap",
+    onEnter(){ setThought("Stay awake. Stay here.", 40, 40); logLine("[Body] Pain as anchor."); }
+  },
+  {
+    name: "Trench & Rescue",
+    desc: "A walk through history. A gun in the trench. A whistle—rescue.",
+    onEnter(){ setThought("This path is older than time.", 40, 40); logLine("[Trench] Rescued just in time."); next(); }
+  },
+  {
+    name: "Six Months ‘Normal’",
+    desc: "Life levels out, then climbs toward brightness again.",
+    onEnter(){ setThought("I feel… lighter each day.", 40, 40); state.calm += 8; setMeters(); next(); }
+  },
+  {
+    name: "Friend, TV & Toys",
+    desc: "Homeless friend says “all clear.” TV talks. Toys want to play.",
+    onEnter(){ setThought("Did he just say that out loud?", 40, 40); logLine("[Home] Odd synchronicities return."); next(); }
+  },
+  {
+    name: "Ninja • Cat • Beam",
+    desc: "A figure hides. A cat blinks into being. A golden beam arrives.",
+    onEnter(){ setThought("Something is here with me.", 40, 40); logLine("[Yard] The unseen peeks through."); next(); }
+  },
+  {
+    name: "Psych Ward Energy",
+    desc: "Intuitions collide. You smile, do high knees, and chant.",
+    mini:"knees",
+    onEnter(){ setThought("I am great. I am good. I am strong.", 40, 40); logLine("[Ward 2] Movement becomes mantra."); }
+  },
+  {
+    name: "Resolution",
+    desc: "Meds stabilize the waves. You work. Life continues, with a soft glow within.",
+    onEnter(){ setThought("The light is quieter—but it’s still here.", 40, 40); logLine("[After] Balance, for now."); },
+    actions:[
+      {label:"Play again", run(){ go(0,true); }},
+      {label:"Reflect", run(){ alert('Whatever you felt here, honor it. Keep the parts that help.'); }}
+    ]
+  }
+];
+
+// Progress
+function updateProgress(){
+  const pct = Math.round((state.i)/(scenes.length-1)*100);
+  progressPill.textContent = pct+"%";
+}
+
+// Navigation
+function clearActions(){ actions.innerHTML = ""; }
+function addButton(label, handler, opts={}){
+  const b = document.createElement("button");
+  b.textContent = label;
+  if(opts.disabled) b.disabled = true;
+  b.addEventListener("click", handler);
+  actions.appendChild(b);
+  return b;
+}
+
+function renderScene(){
+  const s = scenes[state.i];
+  sceneName.textContent = s.name;
+  sceneDesc.textContent = s.desc;
+  updateProgress();
+  setMeters();
+  clearActions();
+  starsLayer.classList.add("hidden");
+  if (s.actions){
+    s.actions.forEach(a => addButton(a.label, ()=>a.run()));
+  }else if(s.mini){
+    runMini(s.mini);
+  }else{
+    addButton("Next ▸", next);
+  }
+  if (s.onEnter) s.onEnter();
+}
+
+// Mini-interactions
+function runMini(kind){
+  if(kind==="sitstill"){
+    let secs = 10;
+    const b = addButton("Sit still ("+secs+")", ()=>{}, {disabled:true});
+    const t = setInterval(()=>{
+      secs--;
+      b.textContent = "Sit still ("+secs+")";
+      if(secs<=0){
+        clearInterval(t);
+        state.calm += 8; setMeters();
+        b.disabled = false; b.textContent = "Done — Continue ▸";
+        b.onclick = ()=> next();
+      }
+    }, 1000);
+  }
+  if(kind==="absorb"){
+    let absorbed = 0;
+    const meter = document.createElement("div");
+    meter.className = "desc";
+    meter.innerHTML = "Channel others' pain: <b id='absPct'>0%</b>";
+    actions.appendChild(meter);
+    const b = addButton("Absorb", ()=>{
+      absorbed = Math.min(100, absorbed+12);
+      $("#absPct").textContent = absorbed+"%";
+      state.fever += 4; state.energy += 6; setMeters();
+      if(absorbed>=100){
+        logLine("You helped as much as you could.");
+        next();
+      }
+    });
+    addButton("Pause • Breathe", ()=>{ state.calm+=5; setMeters(); });
+  }
+  if(kind==="stars"){
+    starsLayer.classList.remove("hidden");
+    starsLayer.innerHTML = "";
+    const colors = ["#6ab7ff","#7cffc0","#ffd27a","#ff8aa1"];
+    for(let i=0;i<12;i++){
+      const el = document.createElement("div");
+      el.className = "star";
+      el.style.left = Math.random()*90+"%";
+      el.style.top = Math.random()*80+"%";
+      el.style.background = colors[i%colors.length];
+      el.style.color = colors[i%colors.length];
+      el.addEventListener("click", ()=>{
+        state.calm += 2; setMeters();
+        el.style.transform = "scale(0)";
+        el.style.transition = ".25s";
+        el.style.opacity = ".4";
+      });
+      starsLayer.appendChild(el);
+    }
+    addButton("Done gazing ▸", ()=>{ starsLayer.classList.add("hidden"); next(); });
+  }
+  if(kind==="tap"){
+    let taps=0;
+    const meter = document.createElement("div");
+    meter.className = "desc";
+    meter.innerHTML = "Touch your toes to stay awake: <b id='tapCount'>0</b>/20";
+    actions.appendChild(meter);
+    const b = addButton("Touch toes", ()=>{
+      taps++;
+      $("#tapCount").textContent = taps;
+      state.calm += .5; state.fever += .7; setMeters();
+      if(taps>=20){ next(); }
+    });
+  }
+  if(kind==="knees"){
+    let reps = 0;
+    const meter = document.createElement("div");
+    meter.className = "desc";
+    meter.innerHTML = "High knees + mantra: <b id='repCount'>0</b>/15";
+    actions.appendChild(meter);
+    addButton("High knees", ()=>{
+      reps++;
+      $("#repCount").textContent = reps;
+      state.energy += 1.2; state.calm += 0.8; setMeters();
+      if(reps>=15){ addButton("Whisper mantra ▸", ()=> next()); }
+    });
+  }
+}
+
+function next(){
+  state.i = Math.min(scenes.length-1, state.i+1);
+  renderScene();
+}
+function nextAuto(ms){
+  clearActions();
+  const b = addButton("Please wait…", ()=>{}, {disabled:true});
+  setTimeout(()=>{ next(); }, ms);
+}
+function go(i, reset=false){
+  if(reset){
+    state = { i: i, energy: 35, calm: 30, fever: 5, clicks:0 };
+  }else{
+    state.i = i;
+  }
+  renderScene();
+}
+
+go(0, true);
+</script>
+</body>
+</html>
